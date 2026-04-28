@@ -1,0 +1,14 @@
+# Environment
+.env
+
+# Auto-generated — do not commit
+vectorstore/
+data/papers/
+evaluation/results.json
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Keep folder structure visible on GitHub
+!data/papers/.gitkeep
+!vectorstore/.gitkeep
