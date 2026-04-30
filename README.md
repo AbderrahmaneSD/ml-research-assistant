@@ -78,9 +78,9 @@ The fastest way to run this project with zero local setup.
 
 [![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/AbderrahmaneSD/ml-research-assistant/blob/main/notebooks/01_rag_pipeline.ipynb)
 
-**2. Get a free Groq API key**
+**2. Get a Groq API key**
 
-Sign up at [console.groq.com](https://console.groq.com) — no credit card required. Create an API key and store it as a Colab Secret named `GROQ_API_KEY` (key icon in the left sidebar).
+Sign up at [console.groq.com](https://console.groq.com). Create an API key and store it as a Colab Secret named `GROQ_API_KEY`.
 
 **3. Run all cells**
 
@@ -96,7 +96,7 @@ cd ml-research-assistant
 pip install -r requirements.txt
 ```
 
-Set your Groq API key:
+Set a Groq API key:
 ```bash
 # Windows
 set GROQ_API_KEY=your_key_here
@@ -105,7 +105,7 @@ set GROQ_API_KEY=your_key_here
 export GROQ_API_KEY=your_key_here
 ```
 
-Drop your PDFs into `data/papers/`, then:
+Drop PDFs into `data/papers/`, then:
 
 ```bash
 # Step 1 — index papers
@@ -129,29 +129,26 @@ curl -X POST http://localhost:8000/ask \
 
 ## Evaluation — RAGAS
 
-A common failure mode in RAG systems is retrieval that surfaces irrelevant chunks, or generation that drifts from the retrieved context. This project uses [RAGAS](https://docs.ragas.io) to measure both.
+A common failure mode in RAG systems is retrieval that surfaces irrelevant chunks, or
+generation that drifts from the retrieved context. This project uses
+[RAGAS](https://docs.ragas.io) to measure both.
 
 | Metric | What it measures | Score |
 |---|---|---|
-| Faithfulness | Fraction of answer claims supported by retrieved context | 0.643* |
-| Answer Relevancy | How directly the answer addresses the question | 0.940 |
-| Context Precision | Proportion of retrieved chunks that are actually relevant | 0.722 |
-
-*Faithfulness is computed on 2/3 questions. RAGAS evaluates faithfulness by sending
-parallel generation requests to the judge LLM — Groq's free tier enforces `n=1` per
-request, which caused one evaluation job to time out. Full coverage requires a paid
-inference tier or batched requests with retry logic.
+| Faithfulness | Fraction of answer claims supported by retrieved context | 0.790 |
+| Answer Relevancy | How directly the answer addresses the question | 0.628 |
+| Context Precision | Proportion of retrieved chunks that are actually relevant | 0.648 |
 
 **Notes on the scores:**
-- Answer relevancy of 0.94 is the strongest result — when relevant context is retrieved,
-  the LLM answers directly and on-topic with high consistency.
-- Context precision of 0.72 indicates that roughly 72% of retrieved chunks genuinely
-  contributed to the answer. The remaining 28% were neighboring chunks pulled in by MMR
-  that were topically adjacent but not directly useful — a known tradeoff of top-k retrieval.
-- Faithfulness of 0.64 is partially affected by the rate limit issue described above.
-  On the two questions that completed evaluation, the LLM stayed grounded in the
-  retrieved context for the majority of its claims.
-- Scores computed on a 3-question evaluation set over 5 papers using LLaMA 3.1 8B
+- Faithfulness of 0.79 indicates strong grounding — the LLM stays anchored to retrieved
+  context for the majority of its claims across all three questions.
+- Answer relevancy of 0.63 is pulled down by the Transformer question scoring 0.00, where
+  retrieved chunks were insufficient for that specific query. The other two questions scored
+  1.00 and 0.88, indicating retrieval works well when relevant chunks are surfaced.
+- Context precision of 0.65 reflects moderate chunk relevance — an expected tradeoff with
+  MMR retrieval over a small 5-paper corpus. Increasing the corpus size or tuning chunk
+  size would likely improve this.
+- Scores computed on a complete 3-question evaluation set over 5 papers using LLaMA 3.1 8B
   as the judge model.
 
 Run evaluation yourself:
@@ -207,7 +204,7 @@ ml-research-assistant/
 
 **FAISS over managed vector databases** — FAISS runs entirely locally with no external API dependency, making the project fully reproducible. Switching to Pinecone or Chroma for production is a one-line change since LangChain abstracts the interface.
 
-**Groq over OpenAI** — Groq's free tier provides LLaMA 3.1 8B at approximately 200 tokens per second with no credit card required. `ChatGroq` is a drop-in replacement for `ChatOpenAI` in LangChain.
+**Groq over OpenAI** — Groq's free tier provides LLaMA 3.1 8B at approximately 200 tokens per second. `ChatGroq` is a drop-in replacement for `ChatOpenAI` in LangChain.
 
 **MMR retrieval** — Maximum Marginal Relevance balances relevance and diversity when selecting chunks. Standard similarity search can return near-identical chunks from adjacent paragraphs. MMR avoids this, improving answer coverage.
 
